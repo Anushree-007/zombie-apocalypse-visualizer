@@ -2,144 +2,81 @@
 import pygame
 
 from config import (
-    GRID_X,
-    GRID_Y,
-    CELL_SIZE,
-    GRID_LINE,
-    ROAD_COLOR,
-    BUILDING_COLOR,
-    START_COLOR,
-    GOAL_COLOR,
-    ZOMBIE_COLOR,
-    DANGER_COLOR,
-    VISITED_COLOR,
-    FRONTIER_COLOR,
-    CURRENT_COLOR,
-    PATH_COLOR,
-    TEXT_COLOR,
-    MUTED_TEXT_COLOR
+    GRID_X, GRID_Y, CELL_SIZE, GRID_LINE,
+    ROAD_COLOR, BUILDING_COLOR, START_COLOR, GOAL_COLOR,
+    ZOMBIE_COLOR, DANGER_COLOR, VISITED_COLOR,
+    FRONTIER_COLOR, CURRENT_COLOR, PATH_COLOR,
+    TEXT_COLOR, MUTED_TEXT_COLOR
 )
-
 from core.city import get_cell_type
 
 
-# ---------------------------------------------------------
-# DRAWING HELPERS
-# ---------------------------------------------------------
-
-def cell_rect(cell, cell_size=CELL_SIZE):
+def cell_rect(cell, cell_size=CELL_SIZE, origin=(GRID_X, GRID_Y)):
     row, col = cell
-
     return pygame.Rect(
-        GRID_X + col * cell_size + 2,
-        GRID_Y + row * cell_size + 2,
+        origin[0] + col * cell_size + 2,
+        origin[1] + row * cell_size + 2,
         cell_size - 4,
         cell_size - 4
     )
 
 
-def cell_center(cell, cell_size=CELL_SIZE):
+def cell_center(cell, cell_size=CELL_SIZE, origin=(GRID_X, GRID_Y)):
     row, col = cell
-
     return (
-        GRID_X + col * cell_size + cell_size // 2,
-        GRID_Y + row * cell_size + cell_size // 2
+        origin[0] + col * cell_size + cell_size // 2,
+        origin[1] + row * cell_size + cell_size // 2
     )
 
 
-def draw_cell(screen, cell, color, cell_size=CELL_SIZE):
+def draw_cell(screen, cell, color, cell_size=CELL_SIZE,
+              origin=(GRID_X, GRID_Y)):
     pygame.draw.rect(
-        screen,
-        color,
-        cell_rect(cell, cell_size),
-        border_radius=5
+        screen, color,
+        cell_rect(cell, cell_size, origin),
+        border_radius=max(2, cell_size // 12)
     )
 
 
-def draw_cell_label(
-    screen,
-    cell,
-    label,
-    font,
-    color=TEXT_COLOR
-):
+def draw_cell_label(screen, cell, label, font, color=TEXT_COLOR,
+                    cell_size=CELL_SIZE, origin=(GRID_X, GRID_Y)):
     text = font.render(label, True, color)
-    text_rect = text.get_rect(
-        center=cell_center(cell)
-    )
-    screen.blit(text, text_rect)
-
-
-def draw_marker(
-    screen,
-    cell,
-    label,
-    color,
-    text_color,
-    font
-):
-    """
-    Draw a persistent circular location marker.
-    Markers are rendered after all algorithm overlays.
-    """
-    center = cell_center(cell)
-
-    radius = max(10, CELL_SIZE // 3)
-
-    pygame.draw.circle(
-        screen,
-        color,
-        center,
-        radius
-    )
-
-    pygame.draw.circle(
-        screen,
-        (245, 242, 235),
-        center,
-        radius,
-        2
-    )
-
-    text = font.render(label, True, text_color)
-
     screen.blit(
         text,
-        text.get_rect(center=center)
+        text.get_rect(center=cell_center(cell, cell_size, origin))
     )
 
 
-# ---------------------------------------------------------
-# CITY RENDERER
-# ---------------------------------------------------------
+def draw_marker(screen, cell, label, color, text_color, font,
+                cell_size=CELL_SIZE, origin=(GRID_X, GRID_Y)):
+    center = cell_center(cell, cell_size, origin)
+    radius = max(7, cell_size // 3)
 
-def draw_city(
-    screen,
-    city,
-    step=None,
-    path=None,
-    show_coordinates=False
-):
-    """
-    Draw the city map with clear visual priority:
+    pygame.draw.circle(screen, color, center, radius)
+    pygame.draw.circle(screen, (245, 242, 235), center, radius, 2)
 
-    1. Base city terrain
-    2. Visited and frontier states
-    3. Final path
-    4. Current algorithm position
-    5. Persistent start, goal and zombie markers
+    text = font.render(label, True, text_color)
+    screen.blit(text, text.get_rect(center=center))
+
+
+def draw_city(screen, city, step=None, path=None,
+              show_coordinates=False, origin=None, cell_size=None):
     """
+    Draw city terrain, algorithm state, route and persistent markers.
+    origin and cell_size allow each screen to control its grid layout.
+    """
+    if origin is None:
+        origin = (GRID_X, GRID_Y)
+
+    if cell_size is None:
+        cell_size = CELL_SIZE
+
+    ox, oy = origin
 
     marker_font = pygame.font.SysFont(
-        "arial",
-        max(12, CELL_SIZE // 3),
-        bold=True
+        "arial", max(10, cell_size // 3), bold=True
     )
-
-    small_font = pygame.font.SysFont(
-        "arial",
-        10
-    )
+    small_font = pygame.font.SysFont("arial", 9)
 
     visited = set()
     frontier = set()
@@ -148,184 +85,114 @@ def draw_city(
     if step is not None:
         visited = set(step.visited or [])
         frontier = set(step.frontier or [])
-        current = step.current
-
-        # Include algorithm-specific frontiers.
         frontier.update(step.queue or [])
         frontier.update(step.stack or [])
         frontier.update(step.open_set or [])
+        current = step.current
 
     path_cells = set(path or [])
 
-    # Draw the terrain and algorithm states.
     for row in range(city.rows):
         for col in range(city.cols):
-
             cell = (row, col)
             cell_type = get_cell_type(city, cell)
 
             if cell_type == "building":
                 color = BUILDING_COLOR
-
             elif cell_type == "danger":
                 color = DANGER_COLOR
-
             else:
                 color = ROAD_COLOR
 
             if cell in visited:
                 color = VISITED_COLOR
-
             if cell in frontier:
                 color = FRONTIER_COLOR
-
             if cell in path_cells:
                 color = PATH_COLOR
-
             if cell == current:
                 color = CURRENT_COLOR
 
-            draw_cell(screen, cell, color)
+            draw_cell(screen, cell, color, cell_size, origin)
 
-            # Buildings receive a clear, consistent visual treatment.
             if cell_type == "building":
-                rect = cell_rect(cell)
-
+                rect = cell_rect(cell, cell_size, origin)
                 pygame.draw.rect(
-                    screen,
-                    GRID_LINE,
-                    rect,
-                    1,
-                    border_radius=5
+                    screen, GRID_LINE, rect, 1,
+                    border_radius=max(2, cell_size // 12)
                 )
-
-                draw_cell_label(
-                    screen,
-                    cell,
-                    "B",
-                    marker_font,
-                    MUTED_TEXT_COLOR
-                )
-
-            if show_coordinates:
-                coordinate_text = small_font.render(
-                    f"{row},{col}",
-                    True,
-                    MUTED_TEXT_COLOR
-                )
-
-                screen.blit(
-                    coordinate_text,
-                    (
-                        GRID_X + col * CELL_SIZE + 3,
-                        GRID_Y + row * CELL_SIZE + 3
+                if cell_size >= 35:
+                    draw_cell_label(
+                        screen, cell, "B", marker_font,
+                        MUTED_TEXT_COLOR, cell_size, origin
                     )
+
+            if show_coordinates and cell_size >= 35:
+                coordinate = small_font.render(
+                    f"{row},{col}", True, MUTED_TEXT_COLOR
+                )
+                screen.blit(
+                    coordinate,
+                    (ox + col * cell_size + 3,
+                     oy + row * cell_size + 3)
                 )
 
-    # Draw the connected path as a line through cell centres.
-    if path:
-        path_points = [
-            cell_center(cell)
+    if path and len(path) > 1:
+        points = [
+            cell_center(cell, cell_size, origin)
             for cell in path
         ]
-
-        if len(path_points) > 1:
-            pygame.draw.lines(
-                screen,
-                PATH_COLOR,
-                False,
-                path_points,
-                max(3, CELL_SIZE // 10)
-            )
-
-    # Re-render path cells after the connecting line.
-    # This keeps the route visually continuous.
-    for cell in path_cells:
-        draw_cell(screen, cell, PATH_COLOR)
-
-    # Current node gets an outline so it remains identifiable.
-    if current is not None:
-        pygame.draw.rect(
-            screen,
-            (255, 255, 255),
-            cell_rect(current),
-            3,
-            border_radius=5
+        pygame.draw.lines(
+            screen, PATH_COLOR, False, points,
+            max(3, cell_size // 10)
         )
 
-    # Persistent markers are always rendered last.
-    draw_marker(
-        screen,
-        city.start,
-        "S",
-        START_COLOR,
-        (15, 35, 25),
-        marker_font
-    )
+        # Repaint route cells to keep the route visually solid.
+        for cell in path_cells:
+            draw_cell(screen, cell, PATH_COLOR, cell_size, origin)
+
+    if current is not None:
+        pygame.draw.rect(
+            screen, (255, 255, 255),
+            cell_rect(current, cell_size, origin),
+            max(2, cell_size // 20),
+            border_radius=max(2, cell_size // 12)
+        )
 
     draw_marker(
-        screen,
-        city.goal,
-        "G",
-        GOAL_COLOR,
-        (45, 35, 10),
-        marker_font
+        screen, city.start, "S", START_COLOR,
+        (15, 35, 25), marker_font, cell_size, origin
+    )
+    draw_marker(
+        screen, city.goal, "G", GOAL_COLOR,
+        (45, 35, 10), marker_font, cell_size, origin
     )
 
     for source in city.zombie_sources:
         draw_marker(
-            screen,
-            source,
-            "Z",
-            ZOMBIE_COLOR,
-            (255, 255, 255),
-            marker_font
+            screen, source, "Z", ZOMBIE_COLOR,
+            (255, 255, 255), marker_font, cell_size, origin
         )
 
-    # Grid outline.
-    width = city.cols * CELL_SIZE
-    height = city.rows * CELL_SIZE
+    width = city.cols * cell_size
+    height = city.rows * cell_size
 
     pygame.draw.rect(
-        screen,
-        GRID_LINE,
-        pygame.Rect(
-            GRID_X,
-            GRID_Y,
-            width,
-            height
-        ),
-        2
+        screen, GRID_LINE,
+        pygame.Rect(ox, oy, width, height), 2
     )
 
     for col in range(1, city.cols):
-        x = GRID_X + col * CELL_SIZE
-
-        pygame.draw.line(
-            screen,
-            GRID_LINE,
-            (x, GRID_Y),
-            (x, GRID_Y + height),
-            1
-        )
+        x = ox + col * cell_size
+        pygame.draw.line(screen, GRID_LINE, (x, oy), (x, oy + height), 1)
 
     for row in range(1, city.rows):
-        y = GRID_Y + row * CELL_SIZE
-
-        pygame.draw.line(
-            screen,
-            GRID_LINE,
-            (GRID_X, y),
-            (GRID_X + width, y),
-            1
-        )
+        y = oy + row * cell_size
+        pygame.draw.line(screen, GRID_LINE, (ox, y), (ox + width, y), 1)
 
 
-# ---------------------------------------------------------
-# LEGEND
-# ---------------------------------------------------------
-def draw_legend(screen):
-    font = pygame.font.SysFont("arial", 11)
+def draw_legend(screen, x=None, y=None, spacing=105):
+    font = pygame.font.SysFont("arial", 12)
 
     legend_items = [
         ("Start", START_COLOR),
@@ -338,19 +205,17 @@ def draw_legend(screen):
         ("Danger", DANGER_COLOR)
     ]
 
-    x = GRID_X
-    y = GRID_Y + 620
+    if x is None:
+        x = GRID_X
+    if y is None:
+        y = GRID_Y + 620
 
     for label, color in legend_items:
         pygame.draw.rect(
-            screen,
-            color,
-            pygame.Rect(x, y + 1, 11, 11),
+            screen, color,
+            pygame.Rect(x, y + 2, 12, 12),
             border_radius=2
         )
-
         text = font.render(label, True, TEXT_COLOR)
-        screen.blit(text, (x + 15, y))
-
-        x += 75
-        
+        screen.blit(text, (x + 18, y))
+        x += spacing

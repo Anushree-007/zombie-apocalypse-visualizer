@@ -34,6 +34,8 @@ GRID_BORDER = (105, 98, 116)
 
 FONT = "arial"
 
+MENU_WIDTH = 1200
+MENU_HEIGHT = 790
 
 EXPERIMENTS = [
     {
@@ -159,17 +161,25 @@ class MenuScreen:
     def handle_event(self, event):
 
         if event.type == pygame.MOUSEMOTION:
+            mouse_x = int(event.pos[0] * MENU_WIDTH / WINDOW_WIDTH)
+            mouse_y = int(event.pos[1] * MENU_HEIGHT / WINDOW_HEIGHT)
+            mouse_pos = (mouse_x, mouse_y)
+
             self.hovered_index = None
 
             for index, rect in enumerate(self.card_rects):
-                if rect.collidepoint(event.pos):
+                if rect.collidepoint(mouse_pos):
                     self.hovered_index = index
                     break
 
         elif event.type == pygame.MOUSEBUTTONDOWN:
             if event.button == 1:
+                mouse_x = int(event.pos[0] * MENU_WIDTH / WINDOW_WIDTH)
+                mouse_y = int(event.pos[1] * MENU_HEIGHT / WINDOW_HEIGHT)
+                mouse_pos = (mouse_x, mouse_y)
+
                 for index, rect in enumerate(self.card_rects):
-                    if rect.collidepoint(event.pos):
+                    if rect.collidepoint(mouse_pos):
                         self.selected_experiment = EXPERIMENTS[index]["key"]
                         return self.selected_experiment
 
@@ -186,13 +196,23 @@ class MenuScreen:
     # -----------------------------------------------------
 
     def draw(self, screen):
-        screen.fill(BG)
 
-        self._draw_background(screen)
-        self._draw_topbar(screen)
-        self._draw_left_panel(screen)
-        self._draw_right_panel(screen)
-        self._draw_footer(screen)
+        menu_surface = pygame.Surface((MENU_WIDTH, MENU_HEIGHT))
+
+        menu_surface.fill(BG)
+
+        self._draw_background(menu_surface)
+        self._draw_topbar(menu_surface)
+        self._draw_left_panel(menu_surface)
+        self._draw_right_panel(menu_surface)
+        self._draw_footer(menu_surface)
+
+        scaled_menu = pygame.transform.smoothscale(
+            menu_surface,
+            screen.get_size()
+        )
+
+        screen.blit(scaled_menu, (0, 0))
 
     # -----------------------------------------------------
     # BACKGROUND
@@ -200,11 +220,12 @@ class MenuScreen:
 
     def _draw_background(self, screen):
 
-        # Subtle radial-style corner geometry.
+        width, height = screen.get_size()
+
         pygame.draw.circle(
             screen,
             (36, 33, 44),
-            (WINDOW_WIDTH - 30, 30),
+            (width - 30, 30),
             260,
             1
         )
@@ -212,7 +233,7 @@ class MenuScreen:
         pygame.draw.circle(
             screen,
             (36, 33, 44),
-            (WINDOW_WIDTH - 30, 30),
+            (width - 30, 30),
             210,
             1
         )
@@ -220,9 +241,9 @@ class MenuScreen:
         pygame.draw.rect(
             screen,
             BLUE,
-            (0, 0, WINDOW_WIDTH, 3)
+            (0, 0, width, 3)
         )
-
+    
     # -----------------------------------------------------
     # TOP BAR
     # -----------------------------------------------------

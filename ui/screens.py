@@ -14,6 +14,8 @@ from config import (
     GRID_Y,
     CELL_SIZE,
     DEFAULT_ANIMATION_SPEED,
+    MIN_ANIMATION_SPEED,
+    MAX_ANIMATION_SPEED,
 )
 
 from core.city import load_city_map, is_walkable
@@ -80,7 +82,7 @@ class BFSInfectionScreen:
             FONT, 12
         )
 
-        self.back_button = pygame.Rect(30, 25, 105, 34)
+        self.back_button = pygame.Rect(30, 25, 120, 38)
 
     # -----------------------------------------------------
     # INPUT
@@ -150,10 +152,17 @@ class BFSInfectionScreen:
             screen,
             self.city,
             step=step,
-            path=visible_path
+            path=visible_path,
+            origin=(45, 140),
+            cell_size=58
         )
 
-        draw_legend(screen)
+        draw_legend(
+            screen,
+            x=45,
+            y=735,
+            spacing=125
+        )
 
         draw_algorithm_panel(
             screen,
@@ -205,7 +214,7 @@ class BFSInfectionScreen:
             WHITE
         )
 
-        screen.blit(heading, (155, 23))
+        screen.blit(heading, (180, 23))
 
         subtitle = self.small_font.render(
             "BREADTH-FIRST SEARCH  /  MULTI-SOURCE INFECTION",
@@ -216,7 +225,12 @@ class BFSInfectionScreen:
         screen.blit(subtitle, (157, 55))
 
         # Status indicator
-        status_rect = pygame.Rect(1010, 29, 160, 28)
+        status_rect = pygame.Rect(
+            screen.get_width() - 230,
+            29,
+            190,
+            32
+        )
 
         pygame.draw.rect(
             screen,
@@ -227,8 +241,8 @@ class BFSInfectionScreen:
 
         pygame.draw.circle(
             screen,
-            RED,
-            (1027, 43),
+            RED if isinstance(self, BFSInfectionScreen) else self.experiment["accent"],
+            (status_rect.x + 17, status_rect.centery),
             4
         )
 
@@ -238,13 +252,13 @@ class BFSInfectionScreen:
             WHITE
         )
 
-        screen.blit(status_text, (1040, 37))
+        screen.blit(status_text, (status_rect.x + 30, status_rect.y + 9))
 
         pygame.draw.line(
             screen,
             BORDER,
-            (30, 82),
-            (1170, 82),
+            (30, 95),
+            (screen.get_width() - 30, 95),
             1
         )
 
@@ -365,7 +379,7 @@ class PathfindingScreen:
             FONT, 12
         )
 
-        self.back_button = pygame.Rect(30, 25, 105, 34)
+        self.back_button = pygame.Rect(30, 25, 120, 38)
 
     # -----------------------------------------------------
     # INPUT
@@ -434,10 +448,17 @@ class PathfindingScreen:
             screen,
             self.city,
             step=step,
-            path=visible_path
+            path=visible_path,
+            origin=(45, 140),
+            cell_size=58
         )
 
-        draw_legend(screen)
+        draw_legend(
+            screen,
+            x=45,
+            y=735,
+            spacing=125
+        )
 
         draw_algorithm_panel(
             screen,
@@ -486,7 +507,7 @@ class PathfindingScreen:
             WHITE
         )
 
-        screen.blit(heading, (155, 23))
+        screen.blit(heading, (180, 23))
 
         subtitle = self.small_font.render(
             self.experiment["description"],
@@ -494,9 +515,14 @@ class PathfindingScreen:
             self.experiment["accent"]
         )
 
-        screen.blit(subtitle, (157, 55))
+        screen.blit(subtitle, (182, 58))
 
-        status_rect = pygame.Rect(1010, 29, 160, 28)
+        status_rect = pygame.Rect(
+            screen.get_width() - 230,
+            29,
+            190,
+            32
+        )
 
         pygame.draw.rect(
             screen,
@@ -507,8 +533,8 @@ class PathfindingScreen:
 
         pygame.draw.circle(
             screen,
-            self.experiment["accent"],
-            (1027, 43),
+            RED if isinstance(self, BFSInfectionScreen) else self.experiment["accent"],
+            (status_rect.x + 17, status_rect.centery),
             4
         )
 
@@ -518,15 +544,15 @@ class PathfindingScreen:
             WHITE
         )
 
-        screen.blit(status_text, (1040, 37))
+        screen.blit(status_text, (status_rect.x + 30, status_rect.y + 9))
 
         pygame.draw.line(
             screen,
             BORDER,
-            (30, 82),
-            (1170, 82),
+            (30, 95),
+            (screen.get_width() - 30, 95),
             1
-        )
+)
 
 
 class ComparisonScreen:
@@ -627,20 +653,20 @@ class ComparisonScreen:
         self.small_font = pygame.font.SysFont(
             FONT, 11
         )
-
-        self.back_button = pygame.Rect(30, 24, 105, 34)
-
-        self.play_button = pygame.Rect(440, 718, 100, 34)
-        self.step_button = pygame.Rect(550, 718, 100, 34)
-        self.reset_button = pygame.Rect(660, 718, 100, 34)
-        self.slower_button = pygame.Rect(770, 718, 85, 34)
-        self.faster_button = pygame.Rect(865, 718, 85, 34)
         
-        self.left_grid_rect = pygame.Rect(142, 155, 300, 290)
-        self.right_grid_rect = pygame.Rect(742, 155, 300, 290)
+        self.back_button = pygame.Rect(30, 24, 120, 38)
 
-        self.left_panel_rect = pygame.Rect(30, 105, 555, 560)
-        self.right_panel_rect = pygame.Rect(615, 105, 555, 560)
+        self.left_panel_rect = pygame.Rect(30, 110, 675, 650)
+        self.right_panel_rect = pygame.Rect(735, 110, 675, 650)
+
+        self.left_grid_rect = pygame.Rect(170, 165, 390, 390)
+        self.right_grid_rect = pygame.Rect(875, 165, 390, 390)
+
+        self.play_button = pygame.Rect(430, 835, 100, 38)
+        self.step_button = pygame.Rect(545, 835, 110, 38)
+        self.reset_button = pygame.Rect(670, 835, 100, 38)
+        self.slower_button = pygame.Rect(785, 835, 90, 38)
+        self.faster_button = pygame.Rect(890, 835, 90, 38)
 
     # -----------------------------------------------------
     # INPUT
@@ -856,14 +882,14 @@ class ComparisonScreen:
 
         screen.blit(
             status,
-            status.get_rect(midright=(1170, 43))
+            status.get_rect(midright=(screen.get_width() - 30, 43))
         )
 
         pygame.draw.line(
             screen,
             BORDER,
             (30, 82),
-            (1170, 82),
+            (screen.get_width() - 30, 82),
             1
         )
 
@@ -1146,11 +1172,8 @@ class ComparisonScreen:
         x = panel_rect.x + 18
         right = panel_rect.right - 18
 
-        # -------------------------------
         # LIVE EXECUTION STATE
-        # -------------------------------
-
-        structure_y = 462
+        structure_y = panel_rect.y + 465
 
         heading = self.label_font.render(
             "LIVE EXECUTION STATE",
@@ -1187,15 +1210,15 @@ class ComparisonScreen:
             ]
 
         else:
+            current = step.current
+
             lines = [
                 "OPEN SET",
                 self._format_cells(step.open_set),
                 f"CLOSED SET: {len(step.closed_set)}"
             ]
 
-            if step.current is not None:
-                current = step.current
-
+            if current is not None:
                 g = step.g_scores.get(current, 0)
                 h = step.h_scores.get(current, 0)
                 f = step.f_scores.get(current, g + h)
@@ -1209,11 +1232,12 @@ class ComparisonScreen:
         for index, line in enumerate(lines[:4]):
             color = WHITE if index == 0 else MUTED
 
-            text = self.small_font.render(
-                line,
-                True,
-                color
+            font = pygame.font.SysFont(
+                FONT,
+                10 if index == 1 else 11
             )
+
+            text = font.render(line, True, color)
 
             if text.get_width() > right - x:
                 text = pygame.font.SysFont(
@@ -1221,13 +1245,10 @@ class ComparisonScreen:
                 ).render(line, True, color)
 
             screen.blit(text, (x, line_y))
-            line_y += 15
+            line_y += 14
 
-        # -------------------------------
         # PERFORMANCE METRICS
-        # -------------------------------
-
-        metrics_y = 535
+        metrics_y = panel_rect.y + 535
 
         pygame.draw.line(
             screen,
@@ -1272,16 +1293,6 @@ class ComparisonScreen:
             )
         )
 
-        current_frontier = 0
-
-        if step is not None:
-            current_frontier = max(
-                len(step.frontier),
-                len(step.queue),
-                len(step.stack),
-                len(step.open_set)
-            )
-
         column_2 = x + 190
 
         self._draw_metric(
@@ -1295,16 +1306,15 @@ class ComparisonScreen:
         )
 
         self._draw_metric(
-            screen, x, metrics_y + 57,
+            screen, x, metrics_y + 56,
             "RUNTIME", f"{runtime:.4f} ms"
         )
 
         self._draw_metric(
-            screen, column_2, metrics_y + 57,
+            screen, column_2, metrics_y + 56,
             "MAX FRONTIER", str(max_frontier)
         )
 
-        # Final path cost is shown only after execution completes.
         finished = (
             step is not None
             and bool(result.trace)
@@ -1313,21 +1323,9 @@ class ComparisonScreen:
 
         if finished and result.total_cost is not None:
             self._draw_metric(
-                screen, x, metrics_y + 94,
+                screen, x, metrics_y + 92,
                 "FINAL PATH COST",
                 f"{result.total_cost:.2f}"
-            )
-
-        if step is not None:
-            event = self.small_font.render(
-                f"STEP {step.step_number}  |  {step.event}",
-                True,
-                MUTED
-            )
-
-            screen.blit(
-                event,
-                (x, panel_rect.bottom - 17)
             )
 
 
@@ -1428,7 +1426,7 @@ class ComparisonScreen:
 
         screen.blit(
             text,
-            text.get_rect(center=(600, 675))
+            text.get_rect(center=(screen.get_width() // 2, 790))
         )
 
         note = self.small_font.render(
@@ -1439,7 +1437,7 @@ class ComparisonScreen:
 
         screen.blit(
             note,
-            note.get_rect(center=(600, 694))
+            note.get_rect(center=(screen.get_width() // 2, 812))
         )
 
 
@@ -1515,4 +1513,4 @@ class ComparisonScreen:
             MUTED
         )
 
-        screen.blit(speed_text, (970, 728))
+        screen.blit(speed_text, (1000, 847))

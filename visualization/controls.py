@@ -2,151 +2,126 @@
 import pygame
 
 from config import (
-    TEXT_COLOR,
+    BACKGROUND,
     PANEL_BACKGROUND,
-    GRID_X,
-    GRID_Y
+    TEXT_COLOR,
+    MUTED_TEXT_COLOR,
+    DEFAULT_ANIMATION_SPEED,
+    MIN_ANIMATION_SPEED,
+    MAX_ANIMATION_SPEED,
 )
 
-
-BUTTON_Y = 745
 BUTTON_WIDTH = 105
-BUTTON_HEIGHT = 32
+BUTTON_HEIGHT = 36
 BUTTON_GAP = 12
 
 BUTTONS = {
-    "previous": pygame.Rect(30, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT),
-    "play": pygame.Rect(147, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT),
-    "next": pygame.Rect(264, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT),
-    "reset": pygame.Rect(381, BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT),
-    "slower": pygame.Rect(498, BUTTON_Y, 80, BUTTON_HEIGHT),
-    "faster": pygame.Rect(590, BUTTON_Y, 80, BUTTON_HEIGHT)
+    "previous": pygame.Rect(30, 745, 105, 32),
+    "play": pygame.Rect(147, 745, 105, 32),
+    "next": pygame.Rect(264, 745, 105, 32),
+    "reset": pygame.Rect(381, 745, 105, 32),
+    "slower": pygame.Rect(498, 745, 80, 32),
+    "faster": pygame.Rect(590, 745, 80, 32),
 }
 
 
-def draw_button(screen, rect, label, font, enabled=True):
-    color = PANEL_BACKGROUND if enabled else (45, 48, 55)
+def get_control_rects(screen_size):
+    width, height = screen_size
 
-    pygame.draw.rect(
-        screen,
-        color,
-        rect,
-        border_radius=6
-    )
+    labels = {
+        "previous": 90,
+        "play": 90,
+        "next": 90,
+        "reset": 90,
+        "slower": 75,
+        "faster": 75,
+    }
 
-    pygame.draw.rect(
-        screen,
-        (95, 110, 130),
-        rect,
-        width=1,
-        border_radius=6
-    )
+    total_width = sum(labels.values()) + BUTTON_GAP * (len(labels) - 1)
+    start_x = max(20, (width - total_width) // 2)
+    y = height - 75
 
-    text = font.render(
-        label,
-        True,
-        TEXT_COLOR if enabled else (120, 120, 120)
-    )
+    rects = {}
+    x = start_x
 
-    text_rect = text.get_rect(center=rect.center)
-    screen.blit(text, text_rect)
+    for name, button_width in labels.items():
+        rects[name] = pygame.Rect(x, y, button_width, BUTTON_HEIGHT)
+        x += button_width + BUTTON_GAP
+
+    return rects
 
 
 def draw_controls(screen, animation):
-    font = pygame.font.SysFont("arial", 14, bold=True)
+    rects = get_control_rects(screen.get_size())
 
-    draw_button(
-        screen,
-        BUTTONS["previous"],
-        "Previous",
-        font
-    )
+    labels = {
+        "previous": "Previous",
+        "play": "Pause" if animation.playing else "Play",
+        "next": "Next",
+        "reset": "Reset",
+        "slower": "Slower",
+        "faster": "Faster",
+    }
 
-    play_label = "Pause" if animation.playing else "Play"
+    font = pygame.font.SysFont("arial", 15, bold=True)
 
-    draw_button(
-        screen,
-        BUTTONS["play"],
-        play_label,
-        font
-    )
+    for name, rect in rects.items():
+        color = (42, 89, 139) if name == "play" else PANEL_BACKGROUND
 
-    draw_button(
-        screen,
-        BUTTONS["next"],
-        "Next",
-        font
-    )
+        pygame.draw.rect(screen, color, rect, border_radius=7)
+        pygame.draw.rect(screen, (75, 85, 105), rect, 1, border_radius=7)
 
-    draw_button(
-        screen,
-        BUTTONS["reset"],
-        "Reset",
-        font
-    )
+        text = font.render(labels[name], True, TEXT_COLOR)
+        screen.blit(text, text.get_rect(center=rect.center))
 
-    draw_button(
-        screen,
-        BUTTONS["slower"],
-        "Slower",
-        font
-    )
-
-    draw_button(
-        screen,
-        BUTTONS["faster"],
-        "Faster",
-        font
-    )
-
-    speed_font = pygame.font.SysFont("arial", 13)
-
-    speed_text = speed_font.render(
-        f"Speed: {animation.speed} steps/sec",
+    speed_text = font.render(
+        f"Animation speed: {animation.speed} steps/sec",
         True,
-        TEXT_COLOR
+        MUTED_TEXT_COLOR,
     )
 
-    screen.blit(speed_text, (30, 780))
+    speed_rect = speed_text.get_rect(
+        center=(screen.get_width() // 2, screen.get_height() - 25)
+    )
+    screen.blit(speed_text, speed_rect)
 
 
-def handle_control_event(event, animation):
-    """
-    Handle mouse clicks on playback controls.
-    Returns True if a playback control was clicked.
-    """
-    if event.type != pygame.MOUSEBUTTONDOWN:
+def handle_control_event(event, animation, screen_size=None):
+    if event.type != pygame.MOUSEBUTTONDOWN or event.button != 1:
         return False
 
-    if event.button != 1:
-        return False
+    if screen_size is None:
+        screen_size = pygame.display.get_surface().get_size()
 
-    position = event.pos
+    rects = get_control_rects(screen_size)
+    mouse_pos = event.pos
 
-    if BUTTONS["previous"].collidepoint(position):
-        animation.pause()
+    if rects["previous"].collidepoint(mouse_pos):
         animation.previous_step()
         return True
 
-    if BUTTONS["play"].collidepoint(position):
+    if rects["play"].collidepoint(mouse_pos):
         animation.toggle_playback()
         return True
 
-    if BUTTONS["next"].collidepoint(position):
-        animation.pause()
+    if rects["next"].collidepoint(mouse_pos):
         animation.next_step()
         return True
 
-    if BUTTONS["reset"].collidepoint(position):
+    if rects["reset"].collidepoint(mouse_pos):
         animation.reset()
         return True
 
-    if BUTTONS["slower"].collidepoint(position):
-        animation.set_speed(animation.speed - 1)
+    if rects["slower"].collidepoint(mouse_pos):
+        animation.set_speed(
+            max(MIN_ANIMATION_SPEED, animation.speed - 1)
+        )
         return True
 
-    if BUTTONS["faster"].collidepoint(position):
-        animation.set_speed(animation.speed + 1)
+    if rects["faster"].collidepoint(mouse_pos):
+        animation.set_speed(
+            min(MAX_ANIMATION_SPEED, animation.speed + 1)
+        )
         return True
 
     return False

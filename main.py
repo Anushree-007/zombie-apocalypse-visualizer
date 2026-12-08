@@ -1,3 +1,4 @@
+
 import ctypes
 import pygame
 
@@ -12,7 +13,7 @@ from ui.menu import MenuScreen
 from ui.screens import (
     BFSInfectionScreen,
     PathfindingScreen,
-    ComparisonScreen
+    ComparisonScreen,
 )
 
 
@@ -24,7 +25,6 @@ def configure_display():
 
 
 def create_experiment(experiment_key):
-
     if experiment_key == "infection":
         return BFSInfectionScreen()
 
@@ -37,16 +37,27 @@ def create_experiment(experiment_key):
     return None
 
 
-def main():
-
-    configure_display()
-    pygame.init()
+def set_display(fullscreen):
+    if fullscreen:
+        flags = pygame.FULLSCREEN | pygame.SCALED
+    else:
+        flags = pygame.SCALED
 
     screen = pygame.display.set_mode(
-        (WINDOW_WIDTH, WINDOW_HEIGHT)
+        (WINDOW_WIDTH, WINDOW_HEIGHT),
+        flags
     )
 
     pygame.display.set_caption(WINDOW_TITLE)
+    return screen
+
+
+def main():
+    configure_display()
+    pygame.init()
+
+    fullscreen = True
+    screen = set_display(fullscreen)
 
     clock = pygame.time.Clock()
 
@@ -56,7 +67,6 @@ def main():
     running = True
 
     while running:
-
         delta_time = clock.tick(FPS) / 1000.0
 
         for event in pygame.event.get():
@@ -65,8 +75,14 @@ def main():
                 running = False
                 continue
 
-            if active_screen is None:
+            # F11 toggles fullscreen/windowed mode.
+            if event.type == pygame.KEYDOWN:
+                if event.key == pygame.K_F11:
+                    fullscreen = not fullscreen
+                    screen = set_display(fullscreen)
+                    continue
 
+            if active_screen is None:
                 selected = menu.handle_event(event)
 
                 if selected is not None:
@@ -74,11 +90,10 @@ def main():
 
                     if active_screen is None:
                         print(
-                            f"Experiment not connected yet: {selected}"
+                            f"Experiment not connected: {selected}"
                         )
 
             else:
-
                 action = active_screen.handle_event(event)
 
                 if action == "menu":
@@ -87,7 +102,6 @@ def main():
 
         if active_screen is None:
             menu.draw(screen)
-
         else:
             active_screen.update(delta_time)
             active_screen.draw(screen)
